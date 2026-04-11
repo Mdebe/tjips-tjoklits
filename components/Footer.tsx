@@ -1,3 +1,5 @@
+"use client";
+
 import Image from "next/image";
 
 export default function Footer() {
@@ -6,7 +8,7 @@ export default function Footer() {
 
       <div className="max-w-6xl mx-auto px-6 grid md:grid-cols-4 gap-10">
 
-        {/* BRAND (FULL LOGO) */}
+        {/* BRAND */}
         <div className="md:col-span-1 flex flex-col items-start">
 
           <Image
@@ -31,11 +33,11 @@ export default function Footer() {
           <h3 className="font-semibold mb-3 text-pink-500">Contact</h3>
 
           <p className="text-sm text-gray-600">
-            📞0829229081
+            📞 082 772 8114
           </p>
 
           <a
-            href="https://wa.me/0829229081"
+            href="https://wa.me/27827728114"
             target="_blank"
             className="inline-block mt-3 bg-green-500 text-white text-sm px-4 py-2 rounded-full hover:scale-105 transition"
           >
@@ -75,6 +77,16 @@ export default function Footer() {
             <li><a href="/gallery" className="hover:text-pink-500">Gallery</a></li>
             <li><a href="/classes" className="hover:text-pink-500">Baking Classes</a></li>
             <li><a href="/contact" className="hover:text-pink-500">Contact</a></li>
+
+            {/* 🔐 ADMIN LOGIN */}
+            <li>
+              <a
+                href="/admin/login"
+                className="text-xs text-gray-400 hover:text-pink-500"
+              >
+                Admin Login
+              </a>
+            </li>
           </ul>
         </div>
 
@@ -90,6 +102,16 @@ export default function Footer() {
         <p className="text-xs text-gray-400 mt-1">
           Made with ❤️ in South Africa
         </p>
+
+        {/* 🔐 OPTIONAL SECOND ADMIN LINK (MORE HIDDEN STYLE) */}
+        <div className="mt-2">
+          <a
+            href="/admin/login"
+            className="text-[10px] text-gray-300 hover:text-pink-400"
+          >
+            Admin
+          </a>
+        </div>
 
       </div>
 

@@ -1,7 +1,56 @@
 import { NextResponse } from "next/server";
 
-export const runtime = "nodejs"; // ✅ IMPORTANT for Vercel (binary support)
+export const runtime = "nodejs";
 
+/* ---------------- HF IMAGE GENERATION ---------------- */
+async function generateWithHF(prompt: string, token?: string) {
+  if (!token) throw new Error("Missing Hugging Face API key");
+
+  const model = "black-forest-labs/FLUX.1-schnell";
+
+  try {
+    const res = await fetch(
+      `https://router.huggingface.co/hf-inference/models/${model}`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          inputs: `${prompt}, ultra realistic cake, bakery photography, soft lighting, highly detailed`,
+        }),
+      }
+    );
+
+    const contentType = res.headers.get("content-type") || "";
+
+    if (contentType.includes("application/json")) {
+      const err = await res.json();
+      console.warn("HF error:", err);
+      return null;
+    }
+
+    if (!res.ok) {
+      const text = await res.text();
+      console.warn("HF failed:", text);
+      return null;
+    }
+
+    if (contentType.includes("image")) {
+      const buffer = await res.arrayBuffer();
+      if (!buffer || buffer.byteLength < 1000) return null;
+      return buffer;
+    }
+
+    return null;
+  } catch (err) {
+    console.warn("HF crash:", err);
+    return null;
+  }
+}
+
+/* ---------------- REQUIRED NEXT.JS EXPORT ---------------- */
 export async function POST(req: Request) {
   try {
     const { prompt } = await req.json();
@@ -13,70 +62,34 @@ export async function POST(req: Request) {
       );
     }
 
-    const hfToken = process.env.HF_TOKEN;
+    const HF_TOKEN = process.env.HF_API_KEY;
 
-    if (!hfToken) {
-      return NextResponse.json(
-        { error: "Missing HuggingFace API token" },
-        { status: 500 }
-      );
-    }
+    console.log("HF key loaded:", !!HF_TOKEN);
 
-    const response = await fetch(
-      "https://router.huggingface.co/hf-inference/models/stabilityai/stable-diffusion-xl-base-1.0",
-      {
-        method: "POST",
+    const image = await generateWithHF(prompt, HF_TOKEN);
+
+    if (image) {
+      return new NextResponse(image, {
         headers: {
-          Authorization: `Bearer ${hfToken}`,
-          "Content-Type": "application/json",
+          "Content-Type": "image/png",
+          "Cache-Control": "no-store",
         },
-        body: JSON.stringify({
-          inputs: prompt,
-          options: {
-            wait_for_model: true, // ✅ prevents cold start failure
-          },
-        }),
-      }
-    );
-
-    // 🔴 Handle API errors properly
-    if (!response.ok) {
-      const errText = await response.text();
-      console.error("HF ERROR:", errText);
-
-      return NextResponse.json(
-        { error: errText },
-        { status: response.status }
-      );
+      });
     }
-
-    const contentType = response.headers.get("content-type");
-
-    // ⚠️ HF sometimes returns JSON instead of image
-    if (!contentType?.includes("image")) {
-      const text = await response.text();
-      console.error("NOT IMAGE:", text);
-
-      return NextResponse.json(
-        { error: "Model did not return image", details: text },
-        { status: 500 }
-      );
-    }
-
-    const arrayBuffer = await response.arrayBuffer();
-
-    return new NextResponse(arrayBuffer, {
-      headers: {
-        "Content-Type": "image/png",
-        "Cache-Control": "no-store",
-      },
-    });
-
-  } catch (err: any) {
-    console.error("SERVER ERROR:", err);
 
     return NextResponse.json(
-      { error: err.message || "Server error" },
+      {
+        error: "Failed to generate image",
+      },
+      { status: 500 }
+    );
+  } catch (err: any) {
+    console.error(err);
+
+    return NextResponse.json(
+      {
+        error: err.message || "Server error",
+      },
       { status: 500 }
     );
   }
